@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;37.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk timeblock-${{ github.run_number }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timeblock-${{ github.run_number }}
+          path: timeblock-${{ github.run_number }}.apk
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" "timeblock-${{ github.run_number }}.apk" \
+            --title "Timeblock build ${{ github.run_number }}" \
+            --notes "$(git log -1 --pretty=%B)" \
+            --target "${{ github.sha }}"
