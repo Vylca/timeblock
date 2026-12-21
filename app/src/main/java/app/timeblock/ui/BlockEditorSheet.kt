@@ -73,7 +73,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private val DurationPresets = listOf(15, 30, 45, 60, 90, 120, 180)
+private val DurationPresets = listOf(15, 30, 45, 60, 90, 120)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -185,15 +185,11 @@ fun BlockEditorSheet(
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { duration = (duration - 5).coerceAtLeast(5) }) {
-                        Icon(Icons.Rounded.Remove, "5 minutes less")
-                    }
-                    Text(formatDuration(duration), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { duration = (duration + 5).coerceAtMost(24 * 60 - startMinute) }) {
-                        Icon(Icons.Rounded.Add, "5 minutes more")
-                    }
-                }
+                DurationWheel(
+                    minutes = duration,
+                    onChange = { duration = it },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             }
 
             Section("Color") {
@@ -321,8 +317,8 @@ fun BlockEditorSheet(
 }
 
 @Composable
-private fun Section(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Section(label: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         content()
     }

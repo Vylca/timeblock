@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.timeblock.TimeblockApp
 import app.timeblock.data.Block
+import app.timeblock.data.DayFrame
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -21,6 +22,11 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as TimeblockApp).repository
+    private val dayPrefs = (app as TimeblockApp).dayPrefs
+
+    /** Wake up and sleep times, null until set on first launch. */
+    val frame: StateFlow<DayFrame?> = dayPrefs.frame
+    fun setFrame(frame: DayFrame) = dayPrefs.set(frame)
 
     private val _date = MutableStateFlow(LocalDate.now())
     val date: StateFlow<LocalDate> = _date.asStateFlow()
@@ -42,6 +48,10 @@ class TimelineViewModel(app: Application) : AndroidViewModel(app) {
 
     fun save(block: Block) = viewModelScope.launch { repo.save(block) }
     fun delete(block: Block) = viewModelScope.launch { repo.delete(block) }
+    fun move(block: Block, newStartMinute: Int) = viewModelScope.launch {
+        val start = newStartMinute.coerceIn(0, 24 * 60 - block.durationMinutes)
+        if (start != block.startMinute) repo.save(block.copy(startMinute = start))
+    }
     fun toggleDone(block: Block) = viewModelScope.launch { repo.setDone(block, !block.done) }
 
     companion object {
